@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>fetch bench frame</title>
+</head>
+<body>
+  <!--
+    One library, one test, one fresh realm: /frame.html?test=<t>&lib=<l>.
+    Order matters: the preamble deletes the natives (and swaps in the fake XHR)
+    before runner.js loads the library.
+  -->
+  <script src="/experimental/fetch/fixtures.js"></script>
+  <script src="/experimental/fetch/fake-xhr.js"></script>
+  <script src="/experimental/fetch/preamble.js"></script>
+  <script src="/experimental/fetch/workloads.js"></script>
+  <script src="/experimental/fetch/verify.js"></script>
+  <script src="/experimental/fetch/runner.js"></script>
+</body>
+</html>
