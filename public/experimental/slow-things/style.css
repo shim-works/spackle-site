@@ -15,7 +15,15 @@ button:focus { background: #f2765e; outline: none; }
 button:active { box-shadow: 1px 1px 0 #2a2927; -webkit-transform: translate(3px, 3px); transform: translate(3px, 3px); }
 button[disabled] { background: #d6d4ce; box-shadow: 1px 1px 0 #2a2927; cursor: default; }
 
-.case { background: #efeeea; border: 2px solid #cfccc5; padding: 1.1rem 1.2rem 1rem; margin: 1.2rem 0; }
+/*
+ * One card is one screen, so the remote's Down shows the next case with its code and results whole.
+ * A column flex box: the code columns take what the title and status leave. Before Chrome 44 a flex
+ * item's min-height is 0, so the code blocks shrink and scroll; min-height: 0 says so for newer engines.
+ */
+.case { background: #efeeea; border: 2px solid #cfccc5; padding: 1.1rem 1.2rem 1rem; margin: 0 0 1.2rem; box-sizing: border-box; height: 100vh; overflow: hidden; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.case > .columns { -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; }
+.case .column > pre { -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; max-height: none; }
+.case details pre { max-height: 30vh; }
 .case.running { border-color: #f2765e; }
 .case:focus { outline: none; border-color: #2a2927; }
 /* Equal-height columns: a flex row whose code blocks grow to fill it. Prefixed for Safari 7.1. */
@@ -41,6 +49,7 @@ summary { cursor: pointer; }
 /* 1080p is the largest layout: past it the page stops growing and code keeps its 1080p height (45% of 1080px). */
 @media (min-height: 1081px) {
   pre { max-height: 486px; }
+  .case { height: 1080px; }
 }
 
 /* Time and difference under each version. */

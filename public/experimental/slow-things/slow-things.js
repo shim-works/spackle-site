@@ -5784,7 +5784,10 @@ function showResult(view, result) {
   };
   window.__slowThings = report;
 
+  // A run shows each case as it starts, until the viewer presses Up or Down.
+  var isFollowingRun = false;
   var runAll = function () {
+    isFollowingRun = true;
     button.disabled = true;
     report.results = [];
     report.isDone = false;
@@ -5803,8 +5806,8 @@ function showResult(view, result) {
       showRunning(views[definition.id]);
       // The DOM lab is emptied between cases so one case's nodes never slow the next.
       settings.container.innerHTML = '';
-      if (views[definition.id].section.scrollIntoView && !getParam('autorun')) {
-        views[definition.id].section.scrollIntoView(true);
+      if (isFollowingRun && !getParam('autorun')) {
+        moveTo(views[definition.id].section);
       }
       runComparison(definition, settings, function (result) {
         report.results.push(result);
@@ -5817,9 +5820,10 @@ function showResult(view, result) {
   };
   button.onclick = runAll;
 
-  // Remote: the stops are the Run button, then each case card. Down scrolls through a card taller
-  // than the screen a page at a time before moving to the next card; Up does the same in reverse.
-  // Enter on a card opens or closes its helper code.
+  // Remote: the stops are the Run button, then each case card, and every card is one screen tall.
+  // Down shows the rest of a code block cut off at the bottom of its card (all of the card's blocks
+  // scroll together, so the columns stay side by side), then moves to the next card. Up does the
+  // same in reverse. Enter on a card opens or closes its helper code.
   var getStops = function () {
     var stops = [button];
     var cases = document.querySelectorAll('.case');
@@ -5834,7 +5838,7 @@ function showResult(view, result) {
         return i;
       }
     }
-    // Nothing focused (after a mouse click, say): start from the first card at the top of the screen.
+    // Nothing focused (after a mouse click, or the Run button disabled under focus): the first card on screen.
     for (var j = 1; j < stops.length; j++) {
       if (stops[j].getBoundingClientRect().bottom > 0) {
         return j;
@@ -5843,6 +5847,18 @@ function showResult(view, result) {
     return 0;
   };
   var PAGE = 0.8;
+  // Scrolls the card's code blocks by most of a block; false when none of them can move that way.
+  var scrollCode = function (stop, direction) {
+    var blocks = stop.getElementsByTagName('pre');
+    var hasMoved = false;
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      var before = block.scrollTop;
+      block.scrollTop = before + direction * Math.round(block.clientHeight * PAGE);
+      hasMoved = hasMoved || block.scrollTop !== before;
+    }
+    return hasMoved;
+  };
   var moveTo = function (stop) {
     stop.focus();
     if (stop === button) {
@@ -5872,22 +5888,15 @@ function showResult(view, result) {
       return;
     }
     event.preventDefault();
-    var box = stop.getBoundingClientRect();
-    var screen = window.innerHeight;
-    if (code === 40) {
-      var isMoreBelow = stop !== button && box.bottom > screen + 2;
-      if (isMoreBelow) {
-        window.scrollBy(0, Math.round(screen * PAGE));
-      } else if (current < stops.length - 1) {
-        moveTo(stops[current + 1]);
-      }
+    // The viewer has taken the remote: a run stops moving the screen to each case it starts.
+    isFollowingRun = false;
+    var direction = code === 40 ? 1 : -1;
+    if (stop !== button && scrollCode(stop, direction)) {
       return;
     }
-    var isMoreAbove = stop !== button && box.top < -2;
-    if (isMoreAbove) {
-      window.scrollBy(0, -Math.round(screen * PAGE));
-    } else if (current > 0) {
-      moveTo(stops[current - 1]);
+    var target = current + direction;
+    if (target >= 0 && target < stops.length) {
+      moveTo(stops[target]);
     }
   });
 
