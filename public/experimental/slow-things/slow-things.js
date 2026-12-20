@@ -5867,9 +5867,9 @@ function showResult(view, result) {
   var moveTo = function (stop) {
     var top = stop === button ? 0 : stop.getBoundingClientRect().top + window.pageYOffset;
     stop.focus();
-    // On an LG TV (Chrome 38, BrowserStack, 21 Dec 2026) a scroll made inside the keydown handler
-    // didn't stick: focus moved, the screen stayed. The spackle site's tv.js scrolls in the next
-    // frame instead, which works there, so this does the same.
+    // Scrolled in the next frame, as the spackle site's tv.js does. LG TV (Chrome 38, BrowserStack,
+    // 21 Dec 2026): the page scrolls card by card in the browser; inside a webview it doesn't follow
+    // focus at all (not looked into yet).
     nextFrame(function () {
       window.scrollTo(0, Math.round(top));
     });
