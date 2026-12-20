@@ -5782,7 +5782,9 @@ function showResult(view, result) {
     isDone: false,
     results: [],
   };
+  // Two names for the same object: _results is the short one to type in a console.
   window.__slowThings = report;
+  window._results = report;
 
   // A run shows each case as it starts, until the viewer presses Up or Down.
   var isFollowingRun = false;
@@ -5861,11 +5863,10 @@ function showResult(view, result) {
   };
   var moveTo = function (stop) {
     stop.focus();
-    if (stop === button) {
-      window.scrollTo(0, 0);
-    } else if (stop.scrollIntoView) {
-      stop.scrollIntoView(true);
-    }
+    // scrollTo, not scrollIntoView: on an LG TV (Chrome 38, BrowserStack, 21 Dec 2026) focus moved
+    // but scrollIntoView left the screen where it was.
+    var top = stop === button ? 0 : stop.getBoundingClientRect().top + window.pageYOffset;
+    window.scrollTo(0, Math.round(top));
   };
   document.addEventListener('keydown', function (event) {
     var code = event.keyCode;
