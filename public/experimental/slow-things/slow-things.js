@@ -5849,6 +5849,9 @@ function showResult(view, result) {
     return 0;
   };
   var PAGE = 0.8;
+  var nextFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (callback) {
+    return setTimeout(callback, 16);
+  };
   // Scrolls the card's code blocks by most of a block; false when none of them can move that way.
   var scrollCode = function (stop, direction) {
     var blocks = stop.getElementsByTagName('pre');
@@ -5862,11 +5865,14 @@ function showResult(view, result) {
     return hasMoved;
   };
   var moveTo = function (stop) {
-    stop.focus();
-    // scrollTo, not scrollIntoView: on an LG TV (Chrome 38, BrowserStack, 21 Dec 2026) focus moved
-    // but scrollIntoView left the screen where it was.
     var top = stop === button ? 0 : stop.getBoundingClientRect().top + window.pageYOffset;
-    window.scrollTo(0, Math.round(top));
+    stop.focus();
+    // On an LG TV (Chrome 38, BrowserStack, 21 Dec 2026) a scroll made inside the keydown handler
+    // didn't stick: focus moved, the screen stayed. The spackle site's tv.js scrolls in the next
+    // frame instead, which works there, so this does the same.
+    nextFrame(function () {
+      window.scrollTo(0, Math.round(top));
+    });
   };
   document.addEventListener('keydown', function (event) {
     var code = event.keyCode;
