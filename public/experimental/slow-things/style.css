@@ -38,7 +38,13 @@ summary { cursor: pointer; }
 
 .score-status { font-size: 0.8rem; color: #66635b; margin-top: 0.6rem; }
 .score-status.failed { color: #c4473c; }
-#lab { position: absolute; left: -12000px; top: 0; width: 1280px; }
+/*
+ * A fixed size and a clip make the lab its own layout root: a forced layout in it doesn't reach the 86
+ * cards above. Without them the slow side of "Reading layout between writes" cost 8.3 ms a call with
+ * the whole page loaded and 5.1 ms with them, the same as with that case alone (Chromium 41, fauxmium,
+ * 21 Dec 2026, 20 calls).
+ */
+#lab { position: absolute; left: -12000px; top: 0; width: 1280px; height: 720px; overflow: hidden; }
 /* Highlighting on the dark code ground; helper calls are the coral the site uses for focus. */
 .tok-keyword { color: #c9a0e8; }
 .tok-string { color: #a8d38c; }

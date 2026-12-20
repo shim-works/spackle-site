@@ -5238,7 +5238,8 @@ var LEAN_NAME = 'Lean ES5';
 var TARGET_RUN_MS = 2;
 var CALIBRATION_RUNS = 3;
 var MAX_CALLS_PER_RUN = 1000000;
-var RUNS_PER_YIELD = 10;
+// The timed loop hands the page back this often, so a slow case keeps the screen and the remote alive.
+var YIELD_AFTER_MS = 50;
 // Without a fine timer (Safari 7.1), runs are timed this many at a time.
 var BATCH_WITHOUT_HIGH_RES = 10;
 
@@ -5435,6 +5436,7 @@ function runComparison(definition, settings, done) {
       done(result);
     };
 
+    var lastYield = now();
     // One round: every side once, starting from a different side each round.
     var next = function () {
       if (round >= rounds) {
@@ -5456,7 +5458,8 @@ function runComparison(definition, settings, done) {
           totals[order[m]] += times[m];
         }
         round++;
-        if (round % RUNS_PER_YIELD === 0) {
+        if (now() - lastYield >= YIELD_AFTER_MS) {
+          lastYield = now();
           setTimeout(next, 0);
         } else {
           next();
