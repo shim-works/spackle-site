@@ -1,0 +1,52 @@
+/* The spackle site's look. Floor: Chrome 38 (no custom properties, grid, flex gap or sticky). */
+html { font-size: 16px; background: #e4e3de; }
+@media (min-width: 1600px) and (min-height: 900px) { html { font-size: 20px; } }
+body { margin: 0 auto; max-width: 1920px; box-sizing: border-box; padding: 0 1.5rem 4rem; background: #e4e3de; color: #2a2927; font: 1rem/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.shell { max-width: 96rem; margin: 0 auto; padding-top: 2rem; }
+h1 { font-size: 2.4rem; line-height: 1.1; margin: 0 0 0.6rem; font-weight: 400; }
+h2 { font-size: 1.7rem; margin: 3rem 0 0.4rem; font-weight: 400; border-bottom: 2px solid #2a2927; padding-bottom: 0.3rem; }
+h3 { font-size: 1.25rem; margin: 0 0 0.2rem; font-weight: 400; }
+p { margin: 0 0 1rem; max-width: 52rem; }
+.dim, .why { color: #66635b; }
+.why { font-size: 0.9rem; margin-bottom: 0.7rem; }
+.status { font-size: 1.1rem; }
+button { display: inline-block; font-family: inherit; font-size: 1.1rem; color: #2a2927; background: #efeeea; border: 2px solid #2a2927; box-shadow: 4px 4px 0 #2a2927; padding: 0.7rem 1.6rem; margin: 0 1rem 1rem 0; line-height: 1.2; cursor: pointer; }
+button:focus { background: #f2765e; outline: none; }
+button:active { box-shadow: 1px 1px 0 #2a2927; -webkit-transform: translate(3px, 3px); transform: translate(3px, 3px); }
+button[disabled] { background: #d6d4ce; box-shadow: 1px 1px 0 #2a2927; cursor: default; }
+
+.case { background: #efeeea; border: 2px solid #cfccc5; padding: 1.1rem 1.2rem 1rem; margin: 1.2rem 0; }
+.case.running { border-color: #f2765e; }
+.case:focus { outline: none; border-color: #2a2927; }
+/* Equal-height columns: a flex row whose code blocks grow to fill it. Prefixed for Safari 7.1. */
+.columns { display: -webkit-flex; display: flex; -webkit-align-items: stretch; align-items: stretch; }
+.column { -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; margin-right: 0.8rem; }
+.column:last-child { margin-right: 0; }
+.column > pre { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+.column-label { font-size: 0.8rem; color: #66635b; margin-bottom: 0.25rem; }
+pre { background: #23221f; color: #e8e6df; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem; line-height: 1.45; padding: 0.6rem 0.75rem; margin: 0; max-height: 32rem; max-height: 45vh; overflow: auto; white-space: pre-wrap; word-wrap: break-word; }
+details { margin-top: 0.3rem; font-size: 0.8rem; color: #66635b; }
+summary { cursor: pointer; }
+
+.score-status { font-size: 0.8rem; color: #66635b; margin-top: 0.6rem; }
+.score-status.failed { color: #c4473c; }
+#lab { position: absolute; left: -12000px; top: 0; width: 1280px; }
+/* Highlighting on the dark code ground; helper calls are the coral the site uses for focus. */
+.tok-keyword { color: #c9a0e8; }
+.tok-string { color: #a8d38c; }
+.tok-number { color: #e8c27a; }
+.tok-comment { color: #8a877f; font-style: italic; }
+.tok-helper { color: #f2765e; font-weight: 700; }
+
+/* 1080p is the largest layout: past it the page stops growing and code keeps its 1080p height (45% of 1080px). */
+@media (min-height: 1081px) {
+  pre { max-height: 486px; }
+}
+
+/* Time and difference under each version. */
+.result { margin-top: auto; padding-top: 0.35rem; min-height: 2.6rem; font-variant-numeric: tabular-nums; }
+.result-ms { font-size: 1.1rem; font-weight: bold; color: #2a2927; }
+.result-verdict { font-size: 0.85rem; }
+.result.slower { color: #c4473c; }
+.result.fastest { color: #4a8a47; }
+.result.failed { color: #c4473c; font-size: 0.85rem; }
