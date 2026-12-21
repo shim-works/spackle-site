@@ -4046,6 +4046,65 @@ addVariant('string-spread', {
     fastHelpers: [sumRoots],
   });
 
+  // Throws on a bad item, so a whole list can be tried in one go.
+  function sumRootsStrict(list) {
+    var total = 0;
+    for (var i = 0; i < list.length; i++) {
+      var value = list[i];
+      if (value < 0) {
+        throw new RangeError('negative item ' + i);
+      }
+      total += Math.sqrt(value) * 1.5 + value / 3;
+    }
+    return total;
+  }
+
+  // The rare path: only after a bad item, skip each one that throws.
+  function sumRootsSkipping(list) {
+    var total = 0;
+    for (var i = 0; i < list.length; i++) {
+      try {
+        total += sumRootsStrict([list[i]]);
+      } catch (error) {
+        // A bad item adds nothing; the rest still count.
+      }
+    }
+    return total;
+  }
+
+  registerCase({
+    id: 'try-in-loop',
+    group: 'engine',
+    title: 'try/catch around each item in a loop',
+    why: 'The usual way to skip bad items; Crankshaft never optimises the function, so every item runs unoptimised. Try the whole list once and only go item by item after a throw.',
+    setup: function () {
+      return data.floats(2000);
+    },
+    slow: function sumRootsEach(list) {
+      var total = 0;
+      for (var i = 0; i < list.length; i++) {
+        try {
+          var value = list[i];
+          if (value < 0) {
+            throw new RangeError('negative item ' + i);
+          }
+          total += Math.sqrt(value) * 1.5 + value / 3;
+        } catch (error) {
+          // A bad item adds nothing; the rest still count.
+        }
+      }
+      return total;
+    },
+    fast: function sumRootsEach(list) {
+      try {
+        return sumRootsStrict(list);
+      } catch (error) {
+        return sumRootsSkipping(list);
+      }
+    },
+    fastHelpers: [sumRootsStrict, sumRootsSkipping],
+  });
+
   registerCase({
     id: 'arguments-slice',
     group: 'engine',
@@ -5240,6 +5299,10 @@ var CALIBRATION_RUNS = 3;
 var MAX_CALLS_PER_RUN = 1000000;
 // The timed loop hands the page back this often, so a slow case keeps the screen and the remote alive.
 var YIELD_AFTER_MS = 50;
+// DOM cases cost milliseconds a call on a TV, so they take fewer runs: their gaps are wide enough
+// to read from 10, and 100 made the DOM section alone take minutes on an LG TV (21 Dec 2026).
+var DOM_RUNS = 10;
+var DOM_WARMUP = 3;
 // Without a fine timer (Safari 7.1), runs are timed this many at a time.
 var BATCH_WITHOUT_HIGH_RES = 10;
 
@@ -5300,6 +5363,8 @@ function timeEach(sides, input, calls, count, isAsync, done) {
 
 function runComparison(definition, settings, done) {
   var isAsync = !!definition.isAsync;
+  var runs = definition.isDom ? Math.min(settings.runs, DOM_RUNS) : settings.runs;
+  var warmup = definition.isDom ? Math.min(settings.warmup, DOM_WARMUP) : settings.warmup;
   var input;
   var result = { id: definition.id, isOk: false, variants: [] };
   var fail = function (message, isUnsupported) {
@@ -5402,7 +5467,7 @@ function runComparison(definition, settings, done) {
     for (var t = 0; t < sides.length; t++) {
       totals.push(0);
     }
-    var rounds = Math.ceil(settings.runs / batch);
+    var rounds = Math.ceil(runs / batch);
     var round = 0;
 
     var finish = function () {
@@ -5481,7 +5546,7 @@ function runComparison(definition, settings, done) {
       fail('no shipped version runs correctly here');
       return;
     }
-    warmUp(Math.max(settings.warmup, 1), function () {
+    warmUp(Math.max(warmup, 1), function () {
       calibrate(fill(1), function (firstCalls) {
         calibrate(firstCalls, measure);
       });

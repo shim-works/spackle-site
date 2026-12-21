@@ -11,7 +11,7 @@
   <div class="shell">
     <h1>The slow things</h1>
     <p>Code that is slow on old browsers, timed against leaner ways to write it, on the device in front of you. Each section shows the modern syntax, the code Babel 7.29, SWC 1.16 or core-js 3.47 ship for it for a Chrome 38 target (copied by hand, and exactly what runs), and the lean ES5 way to write it.</p>
-    <p class="dim">Every version must return the same result, then each gets 10 warm-up runs and 100 timed runs, rotating which goes first. Each version repeats its call until a run takes long enough to time on this device. Under each version: its average time per call and how much slower it is than whichever version was fastest here.</p>
+    <p class="dim">Every version must return the same result, then each gets 10 warm-up runs and 100 timed runs (DOM cases: 3 and 10), rotating which goes first. Each version repeats its call until a run takes long enough to time on this device. Under each version: its average time per call and how much slower it is than whichever version was fastest here.</p>
     <button id="run">Run comparison</button>
     <p class="status" id="status">Ready.</p>
     <div id="results"></div>
