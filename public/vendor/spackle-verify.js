@@ -51000,69 +51000,105 @@ var spackleVerify = function() {
             }
             results.push(entry);
         }
-        function step() {
-            if (index >= queue.length) {
-                var sync = runBatches(BATCHES);
-                var all = sync.checks.concat(results);
-                var allFailures = sync.failures.concat(failures);
-                var skipped = 0;
-                var unsupportedCount = 0;
-                for(var s = 0; s < all.length; s++){
-                    if (all[s].skipped) skipped++;
-                    if (all[s].unsupported) unsupportedCount++;
+        var syncResults = [];
+        var syncIndex = 0;
+        var syncCheck = 0;
+        var SLICE_MS = 50;
+        function toResult() {
+            var syncChecks2 = [];
+            var syncFailures = [];
+            for(var r = 0; r < syncResults.length; r++){
+                Array.prototype.push.apply(syncChecks2, syncResults[r].checks);
+                Array.prototype.push.apply(syncFailures, syncResults[r].failures);
+            }
+            var all = syncChecks2.concat(results);
+            var allFailures = syncFailures.concat(failures);
+            var skipped = 0;
+            var unsupportedCount = 0;
+            for(var s = 0; s < all.length; s++){
+                if (all[s].skipped) skipped++;
+                if (all[s].unsupported) unsupportedCount++;
+            }
+            return {
+                ok: allFailures.length === 0,
+                passed: all.length - allFailures.length - skipped - unsupportedCount,
+                failed: allFailures.length,
+                skipped: skipped,
+                unsupported: unsupportedCount,
+                checks: all,
+                failures: allFailures,
+                engine: syncResults.length ? syncResults[0].engine : runBatches([]).engine
+            };
+        }
+        return new Promise(function(done2) {
+            function nextSyncCheck() {
+                var sliceStart = Date.now();
+                while(Date.now() - sliceStart < SLICE_MS){
+                    while(syncIndex < BATCHES.length && syncCheck >= BATCHES[syncIndex][1].length){
+                        syncIndex++;
+                        syncCheck = 0;
+                    }
+                    if (syncIndex >= BATCHES.length) {
+                        done2(toResult());
+                        return;
+                    }
+                    var batch = [
+                        BATCHES[syncIndex][0],
+                        [
+                            BATCHES[syncIndex][1][syncCheck]
+                        ]
+                    ];
+                    syncCheck++;
+                    syncResults.push(runBatches([
+                        batch
+                    ]));
                 }
-                return {
-                    ok: allFailures.length === 0,
-                    passed: all.length - allFailures.length - skipped - unsupportedCount,
-                    failed: allFailures.length,
-                    skipped: skipped,
-                    unsupported: unsupportedCount,
-                    checks: all,
-                    failures: allFailures,
-                    engine: sync.engine
-                };
+                setTimeout(nextSyncCheck, 0);
             }
-            var batch = queue[index][0];
-            var name = queue[index][1][0];
-            var fn5 = queue[index][1][1];
-            index++;
-            if (!trace(batch, name)) {
-                record(batch, name, null);
-                results[results.length - 1].skipped = true;
-                results[results.length - 1].error = "skipped by spackleVerifyTrace";
-                return step();
+            function nextAsyncCheck() {
+                while(index < queue.length){
+                    var batch = queue[index][0];
+                    var name = queue[index][1][0];
+                    var fn5 = queue[index][1][1];
+                    index++;
+                    if (!trace(batch, name)) {
+                        record(batch, name, null);
+                        results[results.length - 1].skipped = true;
+                        results[results.length - 1].error = "skipped by spackleVerifyTrace";
+                        continue;
+                    }
+                    var pending;
+                    try {
+                        pending = fn5();
+                    } catch (e) {
+                        record(batch, name, e);
+                        continue;
+                    }
+                    waitFor(batch, name, pending);
+                    return;
+                }
+                setTimeout(nextSyncCheck, 0);
             }
-            var pending;
-            try {
-                pending = fn5();
-            } catch (e) {
-                record(batch, name, e);
-                return step();
-            }
-            return new Promise(function(resolve) {
+            function waitFor(batch, name, pending) {
                 var finished = false;
-                var timer = setTimeout(function() {
+                var settle2 = function settle2(error) {
                     if (finished) return;
                     finished = true;
-                    record(batch, name, new Error("did not settle within " + ASYNC_CHECK_TIMEOUT_MS / 1e3 + "s: a promise it waits on never resolved"));
-                    resolve(step());
+                    clearTimeout(timer);
+                    record(batch, name, error);
+                    setTimeout(nextAsyncCheck, 0);
+                };
+                var timer = setTimeout(function() {
+                    settle2(new Error("did not settle within " + ASYNC_CHECK_TIMEOUT_MS / 1e3 + "s: a promise it waits on never resolved"));
                 }, ASYNC_CHECK_TIMEOUT_MS);
                 Promise.resolve(pending).then(function() {
-                    if (finished) return;
-                    finished = true;
-                    clearTimeout(timer);
-                    record(batch, name, null);
-                    resolve(step());
+                    settle2(null);
                 }, function(e) {
-                    if (finished) return;
-                    finished = true;
-                    clearTimeout(timer);
-                    record(batch, name, e);
-                    resolve(step());
+                    settle2(e);
                 });
-            });
-        }
-        return Promise.resolve().then(step);
+            }
+            setTimeout(nextAsyncCheck, 0);
+        });
     }
     function formatResult(result) {
         var head = "spackle-verify: " + result.passed + " passed, " + result.failed + " failed";
